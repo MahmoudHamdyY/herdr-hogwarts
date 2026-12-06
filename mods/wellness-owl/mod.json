@@ -1,0 +1,10 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Wellness Owl: Trigger Posture Check",
+      "command": "wellness-owl.trigger",
+      "words": "posture chin tuck stretch break hedwig"
+    }
+  ]
+}

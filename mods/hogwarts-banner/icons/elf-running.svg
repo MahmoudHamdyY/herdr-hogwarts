@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <!-- Speed lines -->
+  <line x1="2" y1="18" x2="10" y2="18" stroke="#f0c446" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="4" y1="24" x2="11" y2="24" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="3" y1="30" x2="9" y2="30" stroke="#34d399" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Bat-like ears -->
+  <path d="M18 14L10 10l5 8z" fill="#e8c39e" stroke="#8a6240" stroke-width="1.2"/>
+  <path d="M30 14l9-3-6 7z" fill="#e8c39e" stroke="#8a6240" stroke-width="1.2"/>
+  <!-- Head -->
+  <circle cx="24" cy="15" r="6.5" fill="#f3d2b3" stroke="#8a6240" stroke-width="1.2"/>
+  <!-- Big green eyes -->
+  <circle cx="22" cy="14.5" r="1.7" fill="#10b981"/>
+  <circle cx="26.5" cy="14.5" r="1.7" fill="#10b981"/>
+  <circle cx="22.3" cy="14.5" r="0.7" fill="#161210"/>
+  <circle cx="26.8" cy="14.5" r="0.7" fill="#161210"/>
+  <!-- Tunic (pillowcase) -->
+  <path d="M18 22h12l3 11H16z" fill="#d6cbb9" stroke="#7a6c57" stroke-width="1.2"/>
+  <!-- Running arms -->
+  <path d="M18 23l-5 4" stroke="#e8c39e" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M30 23l7-3" stroke="#e8c39e" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Sparkle/scroll in hand -->
+  <circle cx="38.5" cy="19" r="2.2" fill="#f0c446"/>
+  <!-- Running legs -->
+  <path d="M20 33l-5 8" stroke="#e8c39e" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M28 33l7 6" stroke="#e8c39e" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

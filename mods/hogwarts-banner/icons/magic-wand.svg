@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 52" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22152b"/>
+      <stop offset="100%" stop-color="#3c1824"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="12" y1="42" x2="46" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5c3a21"/>
+      <stop offset="50%" stop-color="#9c6638"/>
+      <stop offset="100%" stop-color="#d4a36a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="47" cy="13" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#f0c446" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="48" rx="10" fill="url(#bg)" stroke="#f0c446" stroke-width="1.5"/>
+  <!-- Magical glow at wand tip -->
+  <circle cx="47" cy="13" r="14" fill="url(#glow)"/>
+  <!-- Wand handle & shaft -->
+  <path d="M12 41L46 13" stroke="url(#wood)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M11 42L19 35" stroke="#3b2313" stroke-width="5.6" stroke-linecap="round"/>
+  <!-- Elder wand nodes -->
+  <circle cx="21" cy="33.5" r="2.2" fill="#d4af37"/>
+  <circle cx="28" cy="27.8" r="1.9" fill="#d4af37"/>
+  <!-- Glowing tip & magic swirl -->
+  <circle cx="46.5" cy="13" r="3" fill="#fff9eb"/>
+  <path d="M36 9c4-3 10-2 14 2" stroke="#60a5fa" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
+  <path d="M49 21c3-3 4-8 1-12" stroke="#c084fc" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
+  <!-- Sparkle stars -->
+  <path d="M51 7l1 2.2 2.2.8-2.2.8-1 2.2-1-2.2-2.2-.8 2.2-.8z" fill="#fde047"/>
+  <path d="M32 13l.7 1.5 1.5.5-1.5.5-.7 1.5-.7-1.5-1.5-.5 1.5-.5z" fill="#fff9eb"/>
+  <circle cx="53" cy="24" r="1.3" fill="#34d399"/>
+  <circle cx="23" cy="18" r="1.1" fill="#fde047"/>
+</svg>
