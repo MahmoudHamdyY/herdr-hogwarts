@@ -3,7 +3,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, theme, run, window } from "herdr";
+import { agents, terminals, theme, run, window, exec, hc, checking, home, readTextFile, shared, setShared } from "herdr";
 
 const HP_WIZARDS = [
   { name: "Harry", house: "#c53030" },
@@ -35,7 +35,158 @@ function wizardFor(address) {
   return others[hashAddress(addr) % others.length];
 }
 
+const WORKER_PROGRAMS = new Set(["bash", "sh", "zsh", "fish", "droid"]);
+const MCP_CONFIG = ".factory/mcp.json";
+const DEVIN_MCP_CONFIG = ".config/devin/mcp_config.json";
+const SUBAGENT_REGISTRY = ".factory/state/task-invocations.json";
+const SCAN_MS = 3000;
+const SCAN_TIMEOUT_MS = 8000;
+const ELVES_KEY = "hogwarts.elves";
+
+// Stdio MCP servers are long-lived shell children of the agent too; they are
+// not work, so drop processes whose command line is a configured server's.
+async function mcpCommands(folders) {
+  const paths = [...new Set(folders)].map((dir) => `${dir}/${MCP_CONFIG}`);
+  paths.push(`${home()}/${DEVIN_MCP_CONFIG}`);
+  const files = await Promise.all(
+    paths.map((path) => readTextFile(path).catch(() => null)),
+  );
+  const commands = new Set();
+  for (const text of files) {
+    let servers = null;
+    try { servers = JSON.parse(text ?? "null")?.mcpServers; } catch {}
+    for (const s of Object.values(servers ?? {})) {
+      if (typeof s?.command !== "string") continue;
+      commands.add(normalizeCommand([s.command, ...(Array.isArray(s.args) ? s.args : [])].join(" ").trim()));
+    }
+  }
+  return commands;
+}
+
+function normalizeCommand(command) {
+  return command.replace(/^\S+/, (program) => program.split("/").pop().replace(/^-/, ""));
+}
+
+function processWorkers(text, foreground, servers) {
+  const children = new Map();
+  for (const line of text.split("\n")) {
+    const m = line.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/);
+    if (!m || m[3].startsWith("Z")) continue;
+    const command = normalizeCommand(m[4].trim());
+    const list = children.get(Number(m[2])) ?? [];
+    list.push({ pid: Number(m[1]), command, name: command.split(/\s/)[0] });
+    children.set(Number(m[2]), list);
+  }
+  const count = (pid, devin, visited = new Set()) => {
+    if (visited.has(pid)) return 0;
+    visited.add(pid);
+    let n = 0;
+    for (const child of children.get(pid) ?? []) {
+      if (servers.has(child.command)) continue;
+      // Devin's ACP host is infrastructure, not an elf. Its tool shells
+      // belong to this terminal, unlike a shared daemon's other sessions.
+      if (devin && /^devin\s+acp(?:\s|$)/.test(child.command)) {
+        n += count(child.pid, true, visited);
+      } else if (WORKER_PROGRAMS.has(child.name)) {
+        n++;
+      }
+    }
+    return n;
+  };
+  return foreground.map((f) => f?.pid ? count(f.pid, f.name === "devin") : 0);
+}
+
+function devinSubagentCount(text) {
+  // Read only the current screen, not scrollback or completed launch tools.
+  const matches = [...text.matchAll(/(?:·|\|)\s*\d+\s+subagents?\s+\((\d+)\s+running\)/g)];
+  return Number(matches[matches.length - 1]?.[1] ?? 0);
+}
+
+async function devinSubagents(address) {
+  try {
+    const result = await hc(["read", address, "--json"]);
+    return devinSubagentCount(JSON.parse(result.stdout).text ?? "");
+  } catch { return 0; }
+}
+
+// Agents like Droid run tools and sub-agents as shell/droid child processes
+// that never become hc terminals, so count them from the process table.
+async function scanWorkers() {
+  const local = agents().filter((a) => !a.address.includes("/"));
+  if (!local.length || window()?.platform === "windows") return {};
+  const [ps, ...details] = await Promise.all([
+    exec("ps", ["-axww", "-o", "pid=,ppid=,stat=,command="], { timeout: 5000 }),
+    ...local.map((a) => hc(["get", a.address, "--json"]).catch(() => null)),
+  ]);
+  if (ps.code !== 0) return {};
+  const foreground = details.map((d) => {
+    try { return JSON.parse(d?.stdout ?? "null")?.foreground ?? null; } catch { return null; }
+  });
+  const servers = await mcpCommands([home(), ...foreground.map((f) => f?.cwd).filter(Boolean)]);
+  const workers = processWorkers(ps.stdout, foreground, servers);
+  const [subagents, devin] = await Promise.all([
+    runningSubagents(),
+    Promise.all(local.map((a, i) => foreground[i]?.name === "devin" ? devinSubagents(a.address) : 0)),
+  ]);
+  const counts = {};
+  local.forEach((a, i) => {
+    const pid = foreground[i]?.pid;
+    const n = pid ? workers[i] + (subagents.get(pid) ?? 0) + devin[i] : 0;
+    if (n) counts[a.address] = n;
+  });
+  return counts;
+}
+
+// Droid's Task sub-agents run inside the droid process, so they never show in
+// ps. Droid records them with the pid of the droid process hosting them.
+async function runningSubagents() {
+  const byHost = new Map();
+  const file = await exec("cat", [`${home()}/${SUBAGENT_REGISTRY}`], { timeout: 5000 }).catch(() => null);
+  if (file?.code !== 0) return byHost;
+  let invocations = [];
+  try { invocations = JSON.parse(file.stdout)?.invocations ?? []; } catch {}
+  for (const x of invocations) {
+    if (x?.status !== "running" || !Number.isInteger(x.hostPid)) continue;
+    byHost.set(x.hostPid, (byHost.get(x.hostPid) ?? 0) + 1);
+  }
+  return byHost;
+}
+
+// Tabs read this to mark the ones with elves running: { [tab id]: elves }.
+function publishTabElves(workers) {
+  const tabOf = new Map(agents().map((a) => [a.address, a.tab]));
+  const byTab = {};
+  const add = (tab, n) => { if (tab) byTab[tab] = (byTab[tab] ?? 0) + n; };
+  for (const [address, n] of Object.entries(workers)) add(tabOf.get(address), n);
+  for (const k of terminals()) if (k.parent && k.state === "live") add(tabOf.get(k.parent), 1);
+  if (JSON.stringify(byTab) !== JSON.stringify(shared(ELVES_KEY) ?? {})) setShared(ELVES_KEY, byTab);
+}
+
 export default class HogwartsBanner extends View {
+  init(_props, cx) {
+    this.workers = {};
+    if (checking()) return;
+    const scan = (cx) => {
+      if (this.scanning || window()?.visible === false) return;
+      this.scanning = true;
+      cx.spawn(async (cx) => {
+        // hc() has no timeout of its own; a call that never settles must not
+        // freeze the counts, so give up and show no elves for that round.
+        let next = {};
+        try {
+          next = (await Promise.race([scanWorkers(), cx.sleep(SCAN_TIMEOUT_MS).then(() => ({}))])) ?? {};
+        } catch {}
+        this.scanning = false;
+        if (JSON.stringify(next) !== JSON.stringify(this.workers)) {
+          this.workers = next;
+          cx.notify();
+        }
+        publishTabElves(next);
+      });
+    };
+    scan(cx);
+    cx.timer.every(SCAN_MS, scan);
+  }
   render() {
     const t = theme();
     const w = window();
@@ -45,10 +196,13 @@ export default class HogwartsBanner extends View {
     const allTerminals = terminals();
     const liveHelpers = allTerminals.filter((k) => k.parent && k.state === "live");
 
-    const working = allAgents.filter((a) => a.status === "working");
+    const workers = this.workers ?? {};
+    const workerCount = Object.values(workers).reduce((sum, n) => sum + n, 0);
+    const elfCount = liveHelpers.length + workerCount;
+    const working = allAgents.filter((a) => a.status === "working" || workers[a.address]);
     const blocked = allAgents.filter((a) => a.status === "blocked");
     const done = allAgents.filter((a) => a.status === "done");
-    const activeCount = working.length + liveHelpers.filter((k) => k.status === "working").length;
+    const activeCount = working.length + liveHelpers.filter((k) => k.status === "working").length + workerCount;
 
     const pill = (label, color, bg) =>
       h_flex()
@@ -108,10 +262,10 @@ export default class HogwartsBanner extends View {
                       t.surface,
                     ),
                   )
-                  .when(liveHelpers.length > 0, (el) =>
+                  .when(elfCount > 0, (el) =>
                     el.child(
                       pill(
-                        `${liveHelpers.length} ${liveHelpers.length === 1 ? "Elf" : "Elves"}`,
+                        `${elfCount} ${elfCount === 1 ? "Elf" : "Elves"}`,
                         t.done,
                         t.surface,
                       ),
@@ -170,7 +324,7 @@ export default class HogwartsBanner extends View {
                       .flex_none()
                       .loop("opacity", { from: 0.72, to: 1, period: 1100 }),
                   )
-                  .when(liveHelpers.length > 0, (row) =>
+                  .when(elfCount > 0, (row) =>
                     row.child(
                       image("mods/hogwarts-banner/icons/elf-running.svg")
                         .w(34)

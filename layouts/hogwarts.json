@@ -324,7 +324,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "sheet-tabs"
+            "mod": "hogwarts-tabs"
           },
           "size": {
             "px": 46
