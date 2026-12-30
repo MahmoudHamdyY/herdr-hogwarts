@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Horus: Go to Bed / Wake Up", "command": "golden-pup.bed", "words": "puppy dog focus sleep bed" }
+  ]
+}

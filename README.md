@@ -7,9 +7,16 @@ Custom Harry Potter–themed configuration for **Herdr**:
 - **Mods**:
   - `hogwarts-banner`: Full-width top bar with Magic Wand, Deathly Hallows, animated running house-elves, cauldron, and blocked-agent jump button.
   - `marauders-side`: Harry Potter character names for agents (`t1` = Harry, others randomized) and magical helpers for sub-agents, with spinning Deathly Hallows and animated lost owl for blocked agents.
+  - `hogwarts-pane`: Pane header (cloned from Herdr's `pane`) that also reports each pane's top border so the puppy can stand on it.
   - `hogwarts-tabs`: Tab bar (cloned from Herdr's `tabs`) with a running-elf badge on tabs whose agents have workers running.
   - `hedwig-toast`: Hedwig Owl Post in-app toasts + macOS desktop notifications.
   - `wellness-owl` & `wellness-prompt`: Recurring Chin Tuck (25m), Sitting Posture (35m), and Stand & Move (50m) reminders with a persistent confirmation window.
+  - `spotify-player`: Sidebar now-playing strip (track, artist) with previous / play-pause / next, driven by AppleScript (macOS asks once to let Herdr control Spotify). Also in the command palette.
+  - `golden-pup`: Horus, a golden retriever puppy that walks and runs along pane borders, jumps between panes, naps in the Spaces list, hangs out on top of the Spotify player, plays with a ball, and shows hearts when clicked. Settings > Look > Puppy picks **Away**, **Good boy** (no pranks), **Mischief** (default: while music is playing, now and then jumps onto the player and pauses, skips or goes back a song, at most every 4 minutes) or **Chaos** (pranks often). Click **Horus's bed** under the player (or run *Horus: Go to Bed / Wake Up* from the palette) for focus time: he goes to bed and stays there, sleeping or sitting up, until you click it again.
+
+## Puppy
+
+The controller lives in the thin strip under the terminals (`work-bottom`); the puppy is a small frameless Herdr window it moves around. It only stands on lines: the bottom of the terminals, each pane's top border (reported by `hogwarts-pane` headers once the pointer moves), the Spaces list, the top of the Spotify player and his bed. It walks along a line and jumps in an arc to reach another. While moving, its window covers its path, so clicks there briefly land on the puppy instead of the terminal. Run the puppy logic tests with `node --test tests/golden-pup.test.cjs`.
 
 ## Elf Counts
 

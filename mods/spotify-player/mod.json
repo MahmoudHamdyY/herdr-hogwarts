@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "palette": [
+    { "title": "Spotify: Play / Pause", "command": "spotify-player.toggle", "words": "music pause resume" },
+    { "title": "Spotify: Next Track", "command": "spotify-player.next", "words": "music skip" },
+    { "title": "Spotify: Previous Track", "command": "spotify-player.prev", "words": "music back" }
+  ]
+}

@@ -192,6 +192,30 @@
         }
       ]
     },
+    "puppy": {
+      "kind": "choice",
+      "label": "Puppy",
+      "description": "Horus the golden retriever: hidden, well behaved, or allowed to mess with Spotify.",
+      "default": "mischief",
+      "choices": [
+        {
+          "value": "away",
+          "label": "Away"
+        },
+        {
+          "value": "good",
+          "label": "Good boy"
+        },
+        {
+          "value": "mischief",
+          "label": "Mischief"
+        },
+        {
+          "value": "chaos",
+          "label": "Chaos"
+        }
+      ]
+    },
     "helpers": {
       "kind": "choice",
       "label": "Helpers",
@@ -286,13 +310,37 @@
           }
         },
         {
+          "id": "spotify-player",
+          "type": "block",
+          "content": {
+            "mod": "spotify-player"
+          },
+          "size": {
+            "px": 52
+          }
+        },
+        {
+          "id": "pup-bed",
+          "type": "block",
+          "content": {
+            "mod": "golden-pup",
+            "props": {
+              "bed": true,
+              "name": "Horus"
+            }
+          },
+          "size": {
+            "px": 46
+          }
+        },
+        {
           "id": "wellness-owl",
           "type": "block",
           "content": {
             "mod": "wellness-owl"
           },
           "size": {
-            "px": 96
+            "px": 116
           }
         },
         {
@@ -356,7 +404,7 @@
                     "pane": {
                       "header": {
                         "content": {
-                          "mod": "sheet-pane"
+                          "mod": "hogwarts-pane"
                         },
                         "height": 32,
                         "program_background": true
@@ -453,8 +501,15 @@
         },
         {
           "id": "work-bottom",
-          "type": "row",
-          "children": [],
+          "type": "block",
+          "content": {
+            "mod": "golden-pup",
+            "props": {
+              "name": "Horus",
+              "top": 138,
+              "right": 8
+            }
+          },
           "size": {
             "px": 8
           }
